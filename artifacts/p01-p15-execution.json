@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-12-13T23:48:19.156405+00:00",
+  "head": "f83d57cd",
+  "scope": "CANDIDATE_CODE_EXECUTION_ONLY",
+  "production_authorized": false,
+  "functional_coverage_of_p01_p15": false,
+  "executions_total": 2,
+  "passed": 2,
+  "results": [
+    {
+      "name": "orchestration_transitions",
+      "related_modules": [
+        "P07"
+      ],
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_tail": "ATED_NEW\", \"VALIDATED_VALIDATED\", \"VALIDATED_RECORDED\", \"VALIDATED_HOLD\", \"VALIDATED_DENY\", \"VALIDATED_EXECUTED\", \"RECORDED_NEW\", \"RECORDED_VALIDATED\", \"RECORDED_RECORDED\", \"RECORDED_HOLD\", \"RECORDED_DENY\", \"RECORDED_EXECUTED\", \"HOLD_NEW\", \"HOLD_VALIDATED\", \"HOLD_RECORDED\", \"HOLD_HOLD\", \"HOLD_DENY\", \"HOLD_EXECUTED\", \"DENY_NEW\", \"DENY_VALIDATED\", \"DENY_RECORDED\", \"DENY_HOLD\", \"DENY_DENY\", \"DENY_EXECUTED\", \"exact_delegation\", \"wrong_tenant\", \"wrong_resource\", \"wrong_policy\", \"wrong_operation\", \"cycle\", \"exhausted\", \"hop_inflation\", \"unverified_parent\", \"unverified_child\", \"boolean_child_hops\", \"floating_child_hops\", \"unhashable_child_agent\", \"blank_child_agent\"], \"formal_approval\": false, \"production_authorized\": false}\nPASS: 44 orchestration transition and delegation scenarios; no dispatch\n",
+      "stderr_tail": ""
+    },
+    {
+      "name": "agent_journal",
+      "related_modules": [
+        "P06"
+      ],
+      "returncode": 0,
+      "status": "PASS",
+      "stdout_tail": "",
+      "stderr_tail": "----------------------------------------------------------------------\nRan 33 tests in 0.048s\n\nOK\n"
+    }
+  ],
+  "limitations": {
+    "does_not_implement_modules": true,
+    "does_not_cover_all_p01_p15": true,
+    "native_postgres_opa_sandbox_not_run_here": true,
+    "no_idp_ui_models_infra_homologation_release": true,
+    "note": "Apenas execução de código candidato sintético já existente. Não constitui implementação nem aceite dos módulos."
+  }
+}

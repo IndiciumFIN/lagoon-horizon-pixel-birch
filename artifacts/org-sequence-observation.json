@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-13T23:45:14.581175+00:00",
+  "head": "f83d57cd",
+  "scope": "OBSERVATION_ONLY",
+  "production_authorized": false,
+  "limitations": {
+    "does_not_cover": [
+      "P01–P15 (backend, persistência produtiva, IdP real, kernel, orquestração, modelos, conhecimento, UI, infraestrutura, homologação, release)",
+      "testes nativos de PostgreSQL, OPA, integração de journal, RLS real, sandbox ou E2E",
+      "substituição de revisão independente, decisão de direitos, gates G01–G10 ou homologação",
+      "conclusão de ORG-02 a ORG-08 ou reativação da CI automática",
+      "alegação de 100 % da plataforma"
+    ],
+    "scope_note": "Observação estrutural de autoridade de políticas (ORG-01) apenas. Não sustenta conclusão da plataforma."
+  },
+  "steps": [
+    {
+      "cmd": [
+        "/usr/local/bin/python3",
+        "scripts/verify_candidate_policy_register.py"
+      ],
+      "returncode": 0,
+      "stdout_tail": " \"rules\": [\n        {\n          \"rule_id\": \"RET-004-R01\",\n          \"test_ref\": \"T-RET-004-R01\",\n          \"target_fields\": [\n            \"retirement_plan_ref\",\n            \"scope_ref\",\n            \"subject_ref\"\n          ],\n          \"physical_mapping_state\": \"HOLD\",\n          \"implementation_state\": \"NOT_DEMONSTRATED\",\n          \"approval\": \"PENDING\"\n        },\n        {\n          \"rule_id\": \"RET-004-R02\",\n          \"test_ref\": \"T-RET-004-R02\",\n          \"target_fields\": [\n            \"revocation_ref\",\n            \"scope_ref\",\n            \"subject_ref\"\n          ],\n          \"physical_mapping_state\": \"HOLD\",\n          \"implementation_state\": \"NOT_DEMONSTRATED\",\n          \"approval\": \"PENDING\"\n        },\n        {\n          \"rule_id\": \"RET-004-R03\",\n          \"test_ref\": \"T-RET-004-R03\",\n          \"target_fields\": [\n            \"disposal_ref\",\n            \"scope_ref\",\n            \"subject_ref\"\n          ],\n          \"physical_mapping_state\": \"HOLD\",\n          \"implementation_state\": \"NOT_DEMONSTRATED\",\n          \"approval\": \"PENDING\"\n        },\n        {\n          \"rule_id\": \"RET-004-R04\",\n          \"test_ref\": \"T-RET-004-R04\",\n          \"target_fields\": [\n            \"closure_ref\",\n            \"scope_ref\",\n            \"subject_ref\"\n          ],\n          \"physical_mapping_state\": \"HOLD\",\n          \"implementation_state\": \"NOT_DEMONSTRATED\",\n          \"approval\": \"PENDING\"\n        }\n      ]\n    }\n  ]\n}\nPASS: 14 JSON policy candidates; 56 rule/test links; implementation HOLD\n",
+      "stderr_tail": "",
+      "name": "ORG-01-authority",
+      "status": "PASS"
+    },
+    {
+      "cmd": [
+        "/usr/local/bin/python3",
+        "-m",
+        "unittest",
+        "tests.test_org01_regression",
+        "-v"
+      ],
+      "returncode": 0,
+      "stdout_tail": "",
+      "stderr_tail": "test_authority_population_exact (tests.test_org01_regression.Org01Regression) ... ok\ntest_every_policy_has_unique_physical_authority (tests.test_org01_regression.Org01Regression) ... ok\ntest_manifest_and_disk_consistent (tests.test_org01_regression.Org01Regression) ... ok\ntest_no_duplicate_authority_documents (tests.test_org01_regression.Org01Regression) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.340s\n\nOK\n",
+      "name": "ORG-01-regression",
+      "status": "PASS"
+    },
+    {
+      "cmd": [
+        "/usr/local/bin/python3",
+        "scripts/verify_collaboration_templates.py"
+      ],
+      "returncode": 0,
+      "stdout_tail": "Collaboration templates: 2/2 present; manual use only\n",
+      "stderr_tail": "",
+      "name": "collaboration",
+      "status": "PASS"
+    }
+  ]
+}

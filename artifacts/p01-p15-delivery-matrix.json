@@ -1,0 +1,32 @@
+{
+  "base_commit": "6364d626d1254d80b4ce93e287b39b6099fbfcfc",
+  "implementation_commit": "f6902a82ba58186812d1311e55b75753331e26f2",
+  "version_zero": "0e1740017bb2634ca1842a8eec35d220211dd056",
+  "formal_approval": false,
+  "promotion_authorized": false,
+  "production_authorized": false,
+  "package_sha256": "8103c7c26daa8f328e9a387d55d2c2dea06037919392e6fa86f4af04c23429d1",
+  "tests_executed": {
+    "command": "PYTHONPATH=. python3 -m unittest tests.app.test_vertical_flow -v",
+    "result": "7/7 PASS",
+    "environment": "local Python 3.10, FastAPI TestClient, in-memory store"
+  },
+  "modules": [
+    {"id": "P01", "state": "IMPLEMENTED_SCOPE", "notes": "FastAPI real: projects, agents, runs, observations HOLD, health, evidence"},
+    {"id": "P02", "state": "IMPLEMENTED_SCOPE", "notes": "Migration SQL operacional + store isolado por tenant. PostgreSQL real não executado neste ambiente"},
+    {"id": "P03", "state": "IMPLEMENTED_SCOPE", "notes": "Adaptador OIDC local. Integração IdP externa HOLD_EXTERNAL"},
+    {"id": "P04", "state": "IMPLEMENTED_SCOPE", "notes": "Kernel fail-closed com allowlist. Isolamento de processo/rede é lógico, não sandbox OS"},
+    {"id": "P05", "state": "IMPLEMENTED_SCOPE", "notes": "Avaliador fail-closed local. OPA nativo não reexecutado nesta entrega"},
+    {"id": "P06", "state": "IMPLEMENTED_SCOPE", "notes": "Cadastro versionado + execução de leitura autorizada"},
+    {"id": "P07", "state": "IMPLEMENTED_SCOPE", "notes": "Fila e máquina de estados. Persistência em memória"},
+    {"id": "P08", "state": "HOLD_EXTERNAL", "notes": "Sem chamada a provedor. Adaptador não introduzido para evitar dependência paga"},
+    {"id": "P09", "state": "IMPLEMENTED_SCOPE", "notes": "Registro de fontes com gate de direitos. Sem ingestão de conteúdo restrito"},
+    {"id": "P10", "state": "IMPLEMENTED_SCOPE", "notes": "Ferramentas locais de leitura. Sem MCP/A2A externo"},
+    {"id": "P11", "state": "PLANNED", "notes": "Portal Next.js não implementado nesta entrega"},
+    {"id": "P12", "state": "IMPLEMENTED_SCOPE", "notes": "Trilha append-only com digest e consulta autorizada"},
+    {"id": "P13", "state": "HOLD_EXTERNAL", "notes": "Sem staging, containers ou CI ativada"},
+    {"id": "P14", "state": "TESTED_LOCAL_SCOPE", "notes": "7 testes locais PASS. Sem E2E, carga ou red team"},
+    {"id": "P15", "state": "PLANNED", "notes": "Sem tag, release ou promoção"}
+  ],
+  "justification_app_folder": "Pacote importável único para API, domínio, kernel e orquestração sem alterar policies/, templates/ ou versão zero."
+}

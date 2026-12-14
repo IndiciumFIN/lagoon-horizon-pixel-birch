@@ -1,0 +1,216 @@
+{
+  "generated_at": "2026-12-13T23:57:49.007536+00:00",
+  "mode": "DRY_RUN",
+  "head": "bde3170",
+  "taxonomy_source": "CONTRIBUTING.md + policies/README.md",
+  "production_authorized": false,
+  "version_zero_preserved": true,
+  "evaluations": [
+    {
+      "folder": "policies",
+      "purpose": "Políticas internas, regras e padrões de autoridade (Markdown)",
+      "files": 11,
+      "issues": [
+        {
+          "file": "AGCKO-TPL-STD-001_PADRAO_TEMPLATES.md",
+          "issue": "name_pattern_mismatch"
+        }
+      ],
+      "issue_count": 1
+    },
+    {
+      "folder": "templates",
+      "purpose": "Artefatos derivados de políticas (contratos, schemas, matrizes, modelos)",
+      "files": 103,
+      "issues": [
+        {
+          "file": "prospective-acceptance-scope.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-DAT-007_DICIONARIO_DADOS.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-DAT-007_DICIONARIO_DADOS.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "residual-contracts-rc95.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "divergence-class.schema.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "container-pin-policy.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "container-remediation.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "pull_request_template.md",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "normative-observations.schema.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-DAT-009_MATRIZ_CONSTRAINTS.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-DAT-009_MATRIZ_CONSTRAINTS.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "semantic-reconciliation-rc62.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-DAT-008_DOMINIOS_VALORES.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-DAT-008_DOMINIOS_VALORES.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "engineering_template.yml",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-DAT-017_MATRIZ_INCIDENCIA_POLITICAS_CAMPOS.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-DAT-017_MATRIZ_INCIDENCIA_POLITICAS_CAMPOS.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "semantic-contracts-rc63.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-DAT-010_MATRIZ_RELACIONAMENTOS.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-DAT-010_MATRIZ_RELACIONAMENTOS.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "architecture-product-v1.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-CMP-001_MATRIZ_RECONCILIACAO_CICLO_VIDA.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-CMP-001_MATRIZ_RECONCILIACAO_CICLO_VIDA.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "field-identity-review-rc94.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-TPL-CON-001_CONTRATO_DOCUMENTAL.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "cvss-score.schema.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-REQ-002_REGISTRO_REQUISITOS_DOCUMENTAIS.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-REQ-002_REGISTRO_REQUISITOS_DOCUMENTAIS.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "vex-interoperability-contract.json",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "AGCKO-DAT-006_CATALOGO_SCHEMAS_ENTIDADES.csv",
+          "issue": "extension_not_expected",
+          "ext": ".csv"
+        },
+        {
+          "file": "AGCKO-DAT-006_CATALOGO_SCHEMAS_ENTIDADES.csv",
+          "issue": "name_pattern_mismatch"
+        },
+        {
+          "file": "source-observation.schema.json",
+          "issue": "name_pattern_mismatch"
+        }
+      ],
+      "issue_count": 32
+    },
+    {
+      "folder": "tests",
+      "purpose": "Código piloto, experimental, protótipo ou teste",
+      "files": 134,
+      "issues": [],
+      "issue_count": 0
+    },
+    {
+      "folder": "scripts",
+      "purpose": "Código operacional aprovado ou verificadores",
+      "files": 109,
+      "issues": [],
+      "issue_count": 0
+    },
+    {
+      "folder": "docs",
+      "purpose": "Guias, runbooks, arquitetura e registros de engenharia",
+      "files": 34,
+      "issues": [],
+      "issue_count": 0
+    },
+    {
+      "folder": "management",
+      "purpose": "Planejamento, backlog e registros de gestão",
+      "files": 8,
+      "issues": [
+        {
+          "file": "AGCKO-LIC-003_REGISTRO_DIREITOS_USO.csv",
+          "issue": "name_pattern_mismatch"
+        }
+      ],
+      "issue_count": 1
+    },
+    {
+      "folder": "normative",
+      "purpose": "Referenciais normativos externos e reconciliações",
+      "files": 11,
+      "issues": [],
+      "issue_count": 0
+    }
+  ],
+  "authority_issues": [],
+  "total_issues": 34,
+  "recommendations": [
+    "Manter políticas de autoridade exclusivamente em policies/*.md",
+    "Manter contratos e schemas derivados em templates/",
+    "Manter código piloto e testes em tests/",
+    "Manter verificadores e scripts operacionais em scripts/",
+    "Não mover artefatos canônicos da versão zero sem reconciliação de consumidores",
+    "Qualquer movimentação exige atualização de referências, hashes e testes antes do commit"
+  ]
+}

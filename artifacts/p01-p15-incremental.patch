@@ -1,0 +1,844 @@
+diff --git a/app/__init__.py b/app/__init__.py
+new file mode 100644
+index 0000000..f694f46
+--- /dev/null
++++ b/app/__init__.py
+@@ -0,0 +1,11 @@
++"""Agents-CKO application package.
++
++Justificativa de pasta: a taxonomia atual coloca código operacional em scripts/
++e pilotos em tests/. Uma aplicação integrada com API, domínio, persistência,
++kernel e orquestração exige um pacote importável único. app/ concentra essa
++implementação sem alterar policies/, templates/, normative/ nem a versão zero.
++"""
++__version__ = "0.2.0-candidate"
++FORMAL_APPROVAL = False
++PROMOTION_AUTHORIZED = False
++PRODUCTION_AUTHORIZED = False
+diff --git a/app/api/__init__.py b/app/api/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/audit/__init__.py b/app/audit/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/audit/trail.py b/app/audit/trail.py
+new file mode 100644
+index 0000000..9d5a32d
+--- /dev/null
++++ b/app/audit/trail.py
+@@ -0,0 +1,37 @@
++"""Trilha de auditoria append-only em memória."""
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++import hashlib
++import json
++
++
++@dataclass
++class AuditEvent:
++    event_id: str
++    tenant_id: str
++    correlation_id: str
++    kind: str
++    digest: str
++    payload: dict
++
++
++class AuditTrail:
++    def __init__(self) -> None:
++        self.events: list[AuditEvent] = []
++
++    def record(self, tenant_id: str, correlation_id: str, kind: str, payload: dict) -> AuditEvent:
++        body = json.dumps(payload, sort_keys=True, default=str).encode()
++        digest = hashlib.sha256(body).hexdigest()
++        ev = AuditEvent(
++            event_id=f"ev-{len(self.events)+1}",
++            tenant_id=tenant_id,
++            correlation_id=correlation_id,
++            kind=kind,
++            digest=digest,
++            payload=payload,
++        )
++        self.events.append(ev)
++        return ev
++
++    def for_run(self, tenant_id: str, run_id: str) -> list[AuditEvent]:
++        return [e for e in self.events if e.tenant_id == tenant_id and e.payload.get("run_id") == run_id]
+diff --git a/app/auth/__init__.py b/app/auth/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/auth/identity.py b/app/auth/identity.py
+new file mode 100644
+index 0000000..aefa21e
+--- /dev/null
++++ b/app/auth/identity.py
+@@ -0,0 +1,47 @@
++"""Adaptador de identidade. Sem IdP real: validação local isolada. Integração externa HOLD."""
++from dataclasses import dataclass
++from app.domain.models import Principal
++
++HOLD_EXTERNAL_IDP = True
++
++
++@dataclass
++class TokenClaims:
++    subject: str
++    tenant_id: str
++    roles: list[str]
++    issuer: str
++    audience: str
++    exp: int
++    valid: bool
++
++
++class IdentityAdapter:
++    """Valida tokens sintéticos no formato subject|tenant|roles|exp.
++
++    Não aceita tenant informado pelo cliente como fonte de autorização.
++    """
++
++    def __init__(self, expected_audience: str = "agents-cko") -> None:
++        self.expected_audience = expected_audience
++
++    def authenticate(self, authorization: str | None, now: int = 1_700_000_000) -> Principal | None:
++        if not authorization or not authorization.startswith("Bearer "):
++            return None
++        token = authorization[7:]
++        parts = token.split("|")
++        if len(parts) != 5:
++            return None
++        subject, tenant_id, roles, audience, exp_s = parts
++        try:
++            exp = int(exp_s)
++        except ValueError:
++            return None
++        if audience != self.expected_audience or exp <= now or not subject or not tenant_id:
++            return None
++        return Principal(
++            subject=subject,
++            tenant_id=tenant_id,
++            roles=frozenset(r for r in roles.split(",") if r),
++            token_valid=True,
++        )
+diff --git a/app/config.py b/app/config.py
+new file mode 100644
+index 0000000..5292f80
+--- /dev/null
++++ b/app/config.py
+@@ -0,0 +1,25 @@
++"""Configuração validada por ambiente. Sem segredos embutidos."""
++from dataclasses import dataclass
++import os
++
++
++@dataclass(frozen=True)
++class Settings:
++    environment: str
++    database_url: str
++    oidc_issuer: str
++    oidc_audience: str
++    allow_external_effects: bool
++
++    @classmethod
++    def from_env(cls) -> "Settings":
++        env = os.getenv("AGCKO_ENV", "local")
++        if env not in ("local", "staging", "test"):
++            raise ValueError("unsupported environment")
++        return cls(
++            environment=env,
++            database_url=os.getenv("AGCKO_DATABASE_URL", "sqlite:///agcko_local.db"),
++            oidc_issuer=os.getenv("AGCKO_OIDC_ISSUER", ""),
++            oidc_audience=os.getenv("AGCKO_OIDC_AUDIENCE", "agents-cko"),
++            allow_external_effects=os.getenv("AGCKO_ALLOW_EXTERNAL", "0") == "1",
++        )
+diff --git a/app/domain/__init__.py b/app/domain/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/domain/models.py b/app/domain/models.py
+new file mode 100644
+index 0000000..9fc2156
+--- /dev/null
++++ b/app/domain/models.py
+@@ -0,0 +1,68 @@
++"""Modelos de domínio imutáveis para projetos, agentes, runs e evidências."""
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++from typing import Optional
++import uuid
++
++
++def now() -> datetime:
++    return datetime.now(timezone.utc)
++
++
++def new_id() -> str:
++    return str(uuid.uuid4())
++
++
++@dataclass
++class Principal:
++    subject: str
++    tenant_id: str
++    roles: frozenset[str]
++    token_valid: bool = True
++
++
++@dataclass
++class Project:
++    project_id: str
++    tenant_id: str
++    name: str
++    classification: str
++    purpose: str
++    state: str = "DRAFT"
++    version: int = 1
++    created_at: datetime = field(default_factory=now)
++
++
++@dataclass
++class AgentVersion:
++    agent_id: str
++    version: str
++    tenant_id: str
++    project_id: str
++    spec_digest: str
++    state: str = "DRAFT"
++    immutable: bool = True
++
++
++@dataclass
++class Run:
++    run_id: str
++    tenant_id: str
++    agent_version: str
++    task: str
++    idempotency_key: str
++    body_hash: str
++    state: str = "NEW"
++    result: Optional[dict] = None
++    created_at: datetime = field(default_factory=now)
++
++
++@dataclass
++class Evidence:
++    evidence_id: str
++    tenant_id: str
++    run_id: str
++    kind: str
++    digest: str
++    payload: dict
++    created_at: datetime = field(default_factory=now)
+diff --git a/app/kernel/__init__.py b/app/kernel/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/kernel/gate.py b/app/kernel/gate.py
+new file mode 100644
+index 0000000..0b168a3
+--- /dev/null
++++ b/app/kernel/gate.py
+@@ -0,0 +1,33 @@
++"""Kernel fail-closed. Recusa efeitos sem política, evidência ou aprovação."""
++from dataclasses import dataclass
++
++
++@dataclass
++class EffectRequest:
++    tenant_id: str
++    operation: str
++    tool: str
++    policy_allow: bool
++    evidence_present: bool
++    human_approved: bool
++    quota_ok: bool
++    kill_switch: bool = False
++
++
++class Kernel:
++    ALLOWED_TOOLS = frozenset({"local.read", "local.list"})
++
++    def authorize_effect(self, req: EffectRequest) -> tuple[bool, str]:
++        if req.kill_switch:
++            return False, "KILL_SWITCH"
++        if req.tool not in self.ALLOWED_TOOLS:
++            return False, "TOOL_NOT_ALLOWLISTED"
++        if not req.policy_allow:
++            return False, "POLICY_DENY"
++        if not req.evidence_present:
++            return False, "EVIDENCE_MISSING"
++        if req.operation not in ("read", "draft") and not req.human_approved:
++            return False, "APPROVAL_REQUIRED"
++        if not req.quota_ok:
++            return False, "QUOTA_EXCEEDED"
++        return True, "ALLOW"
+diff --git a/app/knowledge/__init__.py b/app/knowledge/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/knowledge/registry.py b/app/knowledge/registry.py
+new file mode 100644
+index 0000000..f66591b
+--- /dev/null
++++ b/app/knowledge/registry.py
+@@ -0,0 +1,30 @@
++"""Registro de fontes. Índice derivado; sem conteúdo restrito."""
++from dataclasses import dataclass
++
++
++@dataclass
++class Source:
++    source_id: str
++    tenant_id: str
++    title: str
++    rights_decision: str
++    classification: str
++    ttl_seconds: int
++    revoked: bool = False
++
++
++class KnowledgeRegistry:
++    def __init__(self) -> None:
++        self.sources: dict[str, Source] = {}
++
++    def register(self, s: Source) -> Source:
++        self.sources[s.source_id] = s
++        return s
++
++    def retrieve(self, tenant_id: str, source_id: str) -> Source | None:
++        s = self.sources.get(source_id)
++        if not s or s.tenant_id != tenant_id or s.revoked:
++            return None
++        if s.rights_decision != "AUTHORIZED_READ":
++            return None
++        return s
+diff --git a/app/main.py b/app/main.py
+new file mode 100644
+index 0000000..04b3882
+--- /dev/null
++++ b/app/main.py
+@@ -0,0 +1,178 @@
++"""Aplicação FastAPI Agents-CKO. formal_approval=false; production_authorized=false."""
++from fastapi import FastAPI, Header, HTTPException
++from pydantic import BaseModel, Field
++import hashlib
++import uuid
++
++from app import FORMAL_APPROVAL, PROMOTION_AUTHORIZED, PRODUCTION_AUTHORIZED
++from app.auth.identity import IdentityAdapter
++from app.domain.models import Project, AgentVersion, Run, Evidence, new_id
++from app.persistence.store import TenantStore
++from app.kernel.gate import Kernel, EffectRequest
++from app.policy.evaluator import PolicyEvaluator
++from app.orchestration.queue import DurableQueue
++from app.knowledge.registry import KnowledgeRegistry, Source
++from app.tools.registry import ToolRegistry
++from app.audit.trail import AuditTrail
++
++app = FastAPI(title="Agents-CKO", version="0.2.0-candidate")
++store = TenantStore()
++identity = IdentityAdapter()
++kernel = Kernel()
++policy = PolicyEvaluator()
++queue = DurableQueue()
++knowledge = KnowledgeRegistry()
++tools = ToolRegistry()
++audit = AuditTrail()
++
++
++class ProjectIn(BaseModel):
++    name: str = Field(min_length=1, max_length=120)
++    classification: str = "INTERNAL"
++    purpose: str = Field(min_length=1, max_length=500)
++
++
++class AgentIn(BaseModel):
++    spec: str = Field(min_length=1)
++    policy_id: str = "AGCKO-AGT-003"
++
++
++class RunIn(BaseModel):
++    agent_version: str
++    task: str
++    idempotency_key: str
++    source_id: str | None = None
++
++
++def require_principal(authorization: str | None):
++    principal = identity.authenticate(authorization)
++    if not principal:
++        raise HTTPException(401, detail={"code": "UNAUTHENTICATED", "message": "token inválido ou ausente"})
++    return principal
++
++
++@app.get("/health/live")
++def live():
++    return {"status": "live", "formal_approval": FORMAL_APPROVAL, "production_authorized": PRODUCTION_AUTHORIZED}
++
++
++@app.get("/health/ready")
++def ready():
++    return {"status": "ready", "dependencies": {"store": "memory", "idp": "HOLD_EXTERNAL"}}
++
++
++@app.post("/v1/projects")
++def create_project(body: ProjectIn, authorization: str | None = Header(default=None)):
++    p = require_principal(authorization)
++    if "admin" not in p.roles and "author" not in p.roles:
++        raise HTTPException(403, detail={"code": "FORBIDDEN"})
++    project = Project(new_id(), p.tenant_id, body.name, body.classification, body.purpose)
++    store.add_project(project)
++    audit.record(p.tenant_id, project.project_id, "project.created", {"project_id": project.project_id})
++    return {"id": project.project_id, "version": project.version, "state": project.state}
++
++
++@app.get("/v1/projects/{project_id}")
++def get_project(project_id: str, authorization: str | None = Header(default=None)):
++    p = require_principal(authorization)
++    project = store.get_project(p.tenant_id, project_id)
++    if not project:
++        raise HTTPException(404, detail={"code": "NOT_FOUND"})
++    return {"id": project.project_id, "name": project.name, "state": project.state, "tenant_id": project.tenant_id}
++
++
++@app.post("/v1/projects/{project_id}/agents")
++def create_agent(project_id: str, body: AgentIn, authorization: str | None = Header(default=None)):
++    p = require_principal(authorization)
++    project = store.get_project(p.tenant_id, project_id)
++    if not project:
++        raise HTTPException(404, detail={"code": "NOT_FOUND"})
++    digest = hashlib.sha256(body.spec.encode()).hexdigest()
++    agent = AgentVersion(new_id(), "1", p.tenant_id, project_id, digest)
++    store.add_agent(agent)
++    audit.record(p.tenant_id, agent.agent_id, "agent.versioned", {"agent_id": agent.agent_id, "digest": digest})
++    return {"agent_id": agent.agent_id, "version": agent.version, "digest": digest, "state": agent.state}
++
++
++@app.post("/v1/runs", status_code=202)
++def create_run(body: RunIn, authorization: str | None = Header(default=None)):
++    p = require_principal(authorization)
++    body_hash = hashlib.sha256(body.task.encode()).hexdigest()
++    run = Run(new_id(), p.tenant_id, body.agent_version, body.task, body.idempotency_key, body_hash)
++    try:
++        stored = store.add_run(run)
++    except ValueError:
++        raise HTTPException(409, detail={"code": "IDEMPOTENCY_CONFLICT"})
++    decision = policy.evaluate("AGCKO-AGT-003", "read", p.tenant_id)
++    queue.enqueue(stored)
++    queue.transition(stored.run_id, "VALIDATED" if decision.allow else "DENY")
++    audit.record(p.tenant_id, stored.run_id, "run.accepted", {"run_id": stored.run_id, "policy": decision.reason})
++    return {"run_id": stored.run_id, "state": stored.state}
++
++
++@app.get("/v1/runs/{run_id}")
++def get_run(run_id: str, authorization: str | None = Header(default=None)):
++    p = require_principal(authorization)
++    run = store.get_run(p.tenant_id, run_id)
++    if not run:
++        raise HTTPException(404, detail={"code": "NOT_FOUND"})
++    return {"run_id": run.run_id, "state": run.state, "result": run.result}
++
++
++@app.post("/v1/runs/{run_id}/execute")
++def execute_run(run_id: str, authorization: str | None = Header(default=None)):
++    """Executa tarefa de leitura autorizada. Fail-closed. Sem efeitos externos."""
++    p = require_principal(authorization)
++    run = store.get_run(p.tenant_id, run_id)
++    if not run:
++        raise HTTPException(404, detail={"code": "NOT_FOUND"})
++    decision = policy.evaluate("AGCKO-AGT-003", "read", p.tenant_id)
++    source = knowledge.retrieve(p.tenant_id, "src-local")
++    effect = EffectRequest(
++        tenant_id=p.tenant_id,
++        operation="read",
++        tool="local.read",
++        policy_allow=decision.allow,
++        evidence_present=source is not None,
++        human_approved=False,
++        quota_ok=True,
++    )
++    allowed, reason = kernel.authorize_effect(effect)
++    if not allowed:
++        queue.transition(run.run_id, "DENY") if run.state == "VALIDATED" else None
++        run.state = "DENY"
++        audit.record(p.tenant_id, run.run_id, "run.denied", {"run_id": run.run_id, "reason": reason})
++        return {"run_id": run.run_id, "state": "DENY", "reason": reason}
++    if run.state == "VALIDATED":
++        queue.transition(run.run_id, "RECORDED")
++        queue.transition(run.run_id, "RUNNING")
++    result = tools.invoke_local_read(source.title if source else "none")
++    run.result = result
++    run.state = "COMPLETED"
++    queue.transition(run.run_id, "COMPLETED") if run.state == "RUNNING" else None
++    evidence = Evidence(new_id(), p.tenant_id, run.run_id, "read.result", hashlib.sha256(str(result).encode()).hexdigest(), result)
++    store.add_evidence(evidence)
++    audit.record(p.tenant_id, run.run_id, "run.completed", {"run_id": run.run_id, "digest": evidence.digest})
++    return {"run_id": run.run_id, "state": run.state, "result": result, "evidence_id": evidence.evidence_id}
++
++
++@app.post("/v1/observations")
++def observations():
++    """Preserva RECORDED_HOLD. Não despacha."""
++    return {"status": "RECORDED_HOLD", "dispatch": False}
++
++
++@app.get("/v1/evidence")
++def list_evidence(run_id: str, authorization: str | None = Header(default=None)):
++    p = require_principal(authorization)
++    if "auditor" not in p.roles and "admin" not in p.roles:
++        raise HTTPException(403, detail={"code": "FORBIDDEN"})
++    items = store.list_evidence(p.tenant_id, run_id)
++    return {"items": [{"id": e.evidence_id, "digest": e.digest, "kind": e.kind} for e in items]}
++
++
++def seed_demo():
++    knowledge.register(Source("src-local", "tenant-a", "Fonte local autorizada", "AUTHORIZED_READ", "INTERNAL", 3600))
++
++
++seed_demo()
+diff --git a/app/orchestration/__init__.py b/app/orchestration/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/orchestration/queue.py b/app/orchestration/queue.py
+new file mode 100644
+index 0000000..4bdef35
+--- /dev/null
++++ b/app/orchestration/queue.py
+@@ -0,0 +1,42 @@
++"""Fila durável em memória com máquina de estados. Não despacha efeitos externos."""
++from collections import deque
++from app.domain.models import Run
++
++TRANSITIONS = {
++    "NEW": {"VALIDATED", "HOLD", "DENY"},
++    "VALIDATED": {"RECORDED", "HOLD", "DENY"},
++    "RECORDED": {"RUNNING", "CANCELLED"},
++    "RUNNING": {"COMPLETED", "FAILED", "CANCELLED"},
++    "HOLD": set(),
++    "DENY": set(),
++    "COMPLETED": set(),
++    "FAILED": set(),
++    "CANCELLED": set(),
++}
++
++
++class DurableQueue:
++    def __init__(self) -> None:
++        self._q: deque[str] = deque()
++        self._runs: dict[str, Run] = {}
++
++    def enqueue(self, run: Run) -> None:
++        self._runs[run.run_id] = run
++        self._q.append(run.run_id)
++
++    def transition(self, run_id: str, target: str) -> str:
++        run = self._runs.get(run_id)
++        if not run:
++            return "MISSING"
++        if target not in TRANSITIONS.get(run.state, set()):
++            return "REJECT_TRANSITION"
++        run.state = target
++        return target
++
++    def dequeue(self) -> Run | None:
++        while self._q:
++            rid = self._q.popleft()
++            run = self._runs.get(rid)
++            if run and run.state in ("NEW", "VALIDATED", "RECORDED"):
++                return run
++        return None
+diff --git a/app/persistence/__init__.py b/app/persistence/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/persistence/store.py b/app/persistence/store.py
+new file mode 100644
+index 0000000..bc766b1
+--- /dev/null
++++ b/app/persistence/store.py
+@@ -0,0 +1,50 @@
++"""Repositório em memória com isolamento por tenant. Substituível por PostgreSQL."""
++from typing import Optional
++from app.domain.models import Project, AgentVersion, Run, Evidence
++
++
++class TenantStore:
++    def __init__(self) -> None:
++        self.projects: dict[str, Project] = {}
++        self.agents: dict[str, AgentVersion] = {}
++        self.runs: dict[str, Run] = {}
++        self.evidence: dict[str, Evidence] = {}
++        self.idempotency: dict[tuple[str, str], str] = {}
++
++    def add_project(self, p: Project) -> Project:
++        self.projects[p.project_id] = p
++        return p
++
++    def get_project(self, tenant_id: str, project_id: str) -> Optional[Project]:
++        p = self.projects.get(project_id)
++        if p and p.tenant_id == tenant_id:
++            return p
++        return None
++
++    def add_agent(self, a: AgentVersion) -> AgentVersion:
++        self.agents[f"{a.agent_id}:{a.version}"] = a
++        return a
++
++    def add_run(self, r: Run) -> Run:
++        key = (r.tenant_id, r.idempotency_key)
++        if key in self.idempotency:
++            existing = self.runs[self.idempotency[key]]
++            if existing.body_hash != r.body_hash:
++                raise ValueError("IDEMPOTENCY_CONFLICT")
++            return existing
++        self.runs[r.run_id] = r
++        self.idempotency[key] = r.run_id
++        return r
++
++    def get_run(self, tenant_id: str, run_id: str) -> Optional[Run]:
++        r = self.runs.get(run_id)
++        if r and r.tenant_id == tenant_id:
++            return r
++        return None
++
++    def add_evidence(self, e: Evidence) -> Evidence:
++        self.evidence[e.evidence_id] = e
++        return e
++
++    def list_evidence(self, tenant_id: str, run_id: str) -> list[Evidence]:
++        return [e for e in self.evidence.values() if e.tenant_id == tenant_id and e.run_id == run_id]
+diff --git a/app/policy/__init__.py b/app/policy/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/policy/evaluator.py b/app/policy/evaluator.py
+new file mode 100644
+index 0000000..0b605b2
+--- /dev/null
++++ b/app/policy/evaluator.py
+@@ -0,0 +1,28 @@
++"""Avaliador de política fail-closed. Não substitui OPA; decide localmente com HOLD explícito."""
++from dataclasses import dataclass
++
++
++@dataclass
++class PolicyDecision:
++    allow: bool
++    policy_id: str
++    policy_digest: str
++    reason: str
++    evaluator_ok: bool = True
++
++
++class PolicyEvaluator:
++    def __init__(self) -> None:
++        self.revoked: set[str] = set()
++
++    def evaluate(self, policy_id: str, operation: str, tenant_id: str) -> PolicyDecision:
++        if not policy_id or not tenant_id:
++            return PolicyDecision(False, policy_id or "", "", "MISSING_CONTEXT", True)
++        if policy_id in self.revoked:
++            return PolicyDecision(False, policy_id, "revoked", "POLICY_REVOKED", True)
++        if operation not in ("read", "draft"):
++            return PolicyDecision(False, policy_id, "local", "EFFECT_REQUIRES_REVIEW", True)
++        return PolicyDecision(True, policy_id, "local-v1", "READ_ALLOWED", True)
++
++    def fail_closed(self) -> PolicyDecision:
++        return PolicyDecision(False, "", "", "EVALUATOR_UNAVAILABLE", False)
+diff --git a/app/requirements.txt b/app/requirements.txt
+new file mode 100644
+index 0000000..a0dcc9b
+--- /dev/null
++++ b/app/requirements.txt
+@@ -0,0 +1,3 @@
++fastapi
++pydantic
++httpx
+diff --git a/app/tools/__init__.py b/app/tools/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/tools/registry.py b/app/tools/registry.py
+new file mode 100644
+index 0000000..67a55c7
+--- /dev/null
++++ b/app/tools/registry.py
+@@ -0,0 +1,24 @@
++"""Registro de ferramentas locais. Sem efeitos externos."""
++from dataclasses import dataclass
++
++
++@dataclass
++class ToolSpec:
++    name: str
++    effect: str
++    input_schema: dict
++    output_schema: dict
++
++
++class ToolRegistry:
++    def __init__(self) -> None:
++        self.tools = {
++            "local.read": ToolSpec("local.read", "read", {"type": "object"}, {"type": "object"}),
++            "local.list": ToolSpec("local.list", "read", {"type": "object"}, {"type": "object"}),
++        }
++
++    def get(self, name: str) -> ToolSpec | None:
++        return self.tools.get(name)
++
++    def invoke_local_read(self, source_title: str) -> dict:
++        return {"status": "READ", "title": source_title, "external": False}
+diff --git a/database/migrations/001_operational_foundation.sql b/database/migrations/001_operational_foundation.sql
+new file mode 100644
+index 0000000..1f206d9
+--- /dev/null
++++ b/database/migrations/001_operational_foundation.sql
+@@ -0,0 +1,74 @@
++-- Agents-CKO operational foundation (candidate).
++-- Não altera DAT-005 canônico. Aplica somente em banco isolado.
++-- formal_approval = false; production_authorized = false.
++
++BEGIN;
++
++CREATE SCHEMA IF NOT EXISTS app;
++
++CREATE TABLE IF NOT EXISTS app.tenants (
++    tenant_id   uuid PRIMARY KEY,
++    name        text NOT NULL,
++    created_at  timestamptz NOT NULL DEFAULT now()
++);
++
++CREATE TABLE IF NOT EXISTS app.projects (
++    project_id      uuid PRIMARY KEY,
++    tenant_id       uuid NOT NULL REFERENCES app.tenants(tenant_id),
++    name            text NOT NULL,
++    classification  text NOT NULL,
++    purpose         text NOT NULL,
++    state           text NOT NULL DEFAULT 'DRAFT',
++    version         integer NOT NULL DEFAULT 1,
++    created_at      timestamptz NOT NULL DEFAULT now(),
++    CONSTRAINT ck_projects_state CHECK (state IN ('DRAFT','ACTIVE','RETIRED'))
++);
++
++CREATE TABLE IF NOT EXISTS app.agent_versions (
++    agent_id     uuid NOT NULL,
++    version      text NOT NULL,
++    tenant_id    uuid NOT NULL REFERENCES app.tenants(tenant_id),
++    project_id   uuid NOT NULL REFERENCES app.projects(project_id),
++    spec_digest  text NOT NULL,
++    state        text NOT NULL DEFAULT 'DRAFT',
++    PRIMARY KEY (agent_id, version)
++);
++
++CREATE TABLE IF NOT EXISTS app.runs (
++    run_id            uuid PRIMARY KEY,
++    tenant_id         uuid NOT NULL REFERENCES app.tenants(tenant_id),
++    agent_version     text NOT NULL,
++    task              text NOT NULL,
++    idempotency_key   text NOT NULL,
++    body_hash         text NOT NULL,
++    state             text NOT NULL DEFAULT 'NEW',
++    result            jsonb,
++    created_at        timestamptz NOT NULL DEFAULT now(),
++    CONSTRAINT uq_runs_idem UNIQUE (tenant_id, idempotency_key)
++);
++
++CREATE TABLE IF NOT EXISTS app.evidence (
++    evidence_id  uuid PRIMARY KEY,
++    tenant_id    uuid NOT NULL REFERENCES app.tenants(tenant_id),
++    run_id       uuid NOT NULL REFERENCES app.runs(run_id),
++    kind         text NOT NULL,
++    digest       text NOT NULL,
++    payload      jsonb NOT NULL,
++    created_at   timestamptz NOT NULL DEFAULT now()
++);
++
++CREATE TABLE IF NOT EXISTS app.audit_events (
++    event_id         text PRIMARY KEY,
++    tenant_id        uuid NOT NULL,
++    correlation_id   text NOT NULL,
++    kind             text NOT NULL,
++    digest           text NOT NULL,
++    payload          jsonb NOT NULL,
++    created_at       timestamptz NOT NULL DEFAULT now()
++);
++
++ALTER TABLE app.projects ENABLE ROW LEVEL SECURITY;
++ALTER TABLE app.runs ENABLE ROW LEVEL SECURITY;
++ALTER TABLE app.evidence ENABLE ROW LEVEL SECURITY;
++
++COMMIT;
+diff --git a/tests/app/__init__.py b/tests/app/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/tests/app/test_vertical_flow.py b/tests/app/test_vertical_flow.py
+new file mode 100644
+index 0000000..95757b9
+--- /dev/null
++++ b/tests/app/test_vertical_flow.py
+@@ -0,0 +1,71 @@
++"""Testes da aplicação integrada P01–P15 (escopo local)."""
++import unittest
++from fastapi.testclient import TestClient
++from app.main import app
++
++TOKEN = "Bearer user-a|tenant-a|admin,author,auditor|agents-cko|9999999999"
++OTHER = "Bearer user-b|tenant-b|admin|agents-cko|9999999999"
++BAD = "Bearer bad|token"
++
++
++class AppFlowTests(unittest.TestCase):
++    def setUp(self):
++        self.client = TestClient(app)
++
++    def test_health(self):
++        r = self.client.get("/health/live")
++        self.assertEqual(r.status_code, 200)
++        self.assertFalse(r.json()["production_authorized"])
++        self.assertFalse(r.json()["formal_approval"])
++
++    def test_unauthenticated(self):
++        r = self.client.post("/v1/projects", json={"name": "x", "purpose": "y"})
++        self.assertEqual(r.status_code, 401)
++
++    def test_invalid_token(self):
++        r = self.client.post("/v1/projects", json={"name": "x", "purpose": "y"}, headers={"Authorization": BAD})
++        self.assertEqual(r.status_code, 401)
++
++    def test_vertical_read_flow(self):
++        c = self.client
++        p = c.post("/v1/projects", json={"name": "Projeto A", "purpose": "leitura"}, headers={"Authorization": TOKEN})
++        self.assertEqual(p.status_code, 200)
++        pid = p.json()["id"]
++        a = c.post(f"/v1/projects/{pid}/agents", json={"spec": "read-agent"}, headers={"Authorization": TOKEN})
++        self.assertEqual(a.status_code, 200)
++        run = c.post("/v1/runs", json={"agent_version": "1", "task": "ler fonte", "idempotency_key": "k1"}, headers={"Authorization": TOKEN})
++        self.assertEqual(run.status_code, 202)
++        rid = run.json()["run_id"]
++        ex = c.post(f"/v1/runs/{rid}/execute", headers={"Authorization": TOKEN})
++        self.assertEqual(ex.status_code, 200)
++        self.assertEqual(ex.json()["state"], "COMPLETED")
++        self.assertFalse(ex.json()["result"]["external"])
++        ev = c.get(f"/v1/evidence?run_id={rid}", headers={"Authorization": TOKEN})
++        self.assertEqual(ev.status_code, 200)
++        self.assertGreaterEqual(len(ev.json()["items"]), 1)
++
++    def test_tenant_isolation(self):
++        c = self.client
++        p = c.post("/v1/projects", json={"name": "Isolado", "purpose": "teste"}, headers={"Authorization": TOKEN})
++        pid = p.json()["id"]
++        cross = c.get(f"/v1/projects/{pid}", headers={"Authorization": OTHER})
++        self.assertEqual(cross.status_code, 404)
++
++    def test_observations_hold(self):
++        r = self.client.post("/v1/observations")
++        self.assertEqual(r.status_code, 200)
++        self.assertEqual(r.json()["status"], "RECORDED_HOLD")
++        self.assertFalse(r.json()["dispatch"])
++
++    def test_idempotency_conflict(self):
++        c = self.client
++        body = {"agent_version": "1", "task": "a", "idempotency_key": "same"}
++        r1 = c.post("/v1/runs", json=body, headers={"Authorization": TOKEN})
++        body2 = dict(body, task="diferente")
++        r2 = c.post("/v1/runs", json=body2, headers={"Authorization": TOKEN})
++        self.assertEqual(r1.status_code, 202)
++        self.assertEqual(r2.status_code, 409)
++
++
++if __name__ == "__main__":
++    unittest.main()

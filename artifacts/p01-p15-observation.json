@@ -1,0 +1,141 @@
+{
+  "generated_at": "2026-12-13T23:46:49.276053+00:00",
+  "head": "f83d57cd",
+  "source": "docs/architecture/PRODUCT_ARCHITECTURE.md",
+  "scope": "DOCUMENTAL_OBSERVATION_ONLY",
+  "production_authorized": false,
+  "independent_review": "PENDING",
+  "modules_total": 15,
+  "candidate": 9,
+  "planned": 6,
+  "functional_coverage_claimed": false,
+  "modules": [
+    {
+      "id": "P01",
+      "name": "Backend e APIs",
+      "macrolote": "M01",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "Servidor de aplicação com configuração validada, API versionada e readiness; /v1/observations preserva HOLD"
+    },
+    {
+      "id": "P02",
+      "name": "Persistência e dados",
+      "macrolote": "M01",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "Migrations versionadas; testes de FK, RLS e segregação entre dois tenants; restauração verificada"
+    },
+    {
+      "id": "P03",
+      "name": "Identidade e acesso",
+      "macrolote": "M01",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "IdP real validado em staging; negar emissor, audiência, assinatura, expiração e tenant incorretos; revogação comprovada"
+    },
+    {
+      "id": "P04",
+      "name": "Kernel e sandbox",
+      "macrolote": "M02",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "Tool gate fail-closed, quota, isolamento de rede e filesystem, kill switch e testes de bypass"
+    },
+    {
+      "id": "P05",
+      "name": "Políticas executáveis",
+      "macrolote": "M02",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "Versão e digest de política ligados a ação e evidência; negar falha de avaliação; autorização segregada de observação"
+    },
+    {
+      "id": "P06",
+      "name": "Motor de agentes",
+      "macrolote": "M03",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "Cadastro e versão imutável de agente; executar tarefa de leitura autorizada em sandbox e registrar resultado"
+    },
+    {
+      "id": "P07",
+      "name": "Orquestração",
+      "macrolote": "M03",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "Fila durável, idempotência, delegação de escopo limitado, timeout, cancelamento e falha de worker"
+    },
+    {
+      "id": "P08",
+      "name": "Modelos de IA",
+      "macrolote": "M03",
+      "priority": "P0",
+      "implementation": "PLANNED",
+      "acceptance": "Adaptador de fornecedor aprovado, modelo/prompt versionados, contabilização de uso e limite de custo"
+    },
+    {
+      "id": "P09",
+      "name": "Conhecimento e memória",
+      "macrolote": "M04",
+      "priority": "P1",
+      "implementation": "PLANNED",
+      "acceptance": "Ingestão de fonte autorizada; busca filtrada por tenant e ACL; citação, revogação e expiração de índice"
+    },
+    {
+      "id": "P10",
+      "name": "Ferramentas e conectores",
+      "macrolote": "M04",
+      "priority": "P1",
+      "implementation": "CANDIDATE",
+      "acceptance": "Conector aprovado com contrato de entrada/saída, escopo, timeout, idempotência, evidência e aprovação de efeitos"
+    },
+    {
+      "id": "P11",
+      "name": "Interface administrativa",
+      "macrolote": "M05",
+      "priority": "P1",
+      "implementation": "PLANNED",
+      "acceptance": "Portal com projetos, agentes, execuções, fila humana e auditoria; acesso e teclado validados"
+    },
+    {
+      "id": "P12",
+      "name": "Auditoria e telemetria",
+      "macrolote": "M05",
+      "priority": "P0",
+      "implementation": "CANDIDATE",
+      "acceptance": "Trilha correlacionada e protegida; evidência de decisão, modelo, ferramenta e custo; filtros de privacidade testados"
+    },
+    {
+      "id": "P13",
+      "name": "Infraestrutura e continuidade",
+      "macrolote": "M05",
+      "priority": "P0",
+      "implementation": "PLANNED",
+      "acceptance": "Staging isolado, CI/CD protegido, segredos externos, backup e restore, rollback ensaiado"
+    },
+    {
+      "id": "P14",
+      "name": "Homologação",
+      "macrolote": "M06",
+      "priority": "P0",
+      "implementation": "PLANNED",
+      "acceptance": "E2E representativo, red team, desempenho, revisão independente e riscos residuais decididos"
+    },
+    {
+      "id": "P15",
+      "name": "Release e ciclo de vida",
+      "macrolote": "M06",
+      "priority": "P0",
+      "implementation": "PLANNED",
+      "acceptance": "Manifesto por digest, aprovação segregada, rollback, monitoramento e autorização explícita de promoção"
+    }
+  ],
+  "limitations": {
+    "does_not_implement": true,
+    "does_not_run_native_tests": true,
+    "does_not_cover_p01_p15_functionally": true,
+    "does_not_authorize_homologation_or_release": true,
+    "note": "Registro do estado documentado. Não substitui implementação, testes nativos, revisão independente ou gates."
+  }
+}
